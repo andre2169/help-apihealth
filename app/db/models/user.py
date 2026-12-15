@@ -57,6 +57,7 @@ class User(Base):
     comments = relationship(
         "Comment",
         back_populates="author",
+        foreign_keys="Comment.user_id",
         cascade="all, delete-orphan"
     )
 

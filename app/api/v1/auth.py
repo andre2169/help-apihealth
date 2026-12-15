@@ -172,10 +172,17 @@ def _verification_response(email_sent: bool):
             "message": "Código enviado para o email informado.",
         }
 
+    if policy.ALLOW_LOG_VERIFICATION_CODES:
+        return {
+            **base_response,
+            "delivery": "log",
+            "message": "Email não enviado. Use o código exibido nos logs locais da API.",
+        }
+
     return {
         **base_response,
-        "delivery": "log",
-        "message": "SMTP não configurado. Use o código exibido nos logs da API.",
+        "delivery": "unavailable",
+        "message": "Não foi possível enviar o código por email. Tente novamente mais tarde ou contate o suporte.",
     }
 
 

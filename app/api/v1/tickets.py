@@ -293,6 +293,6 @@ def ticket_timeline(
 
     try:
         can_view_ticket_timeline(user=current_user, ticket=ticket)
-        return get_ticket_timeline(db, ticket_id)
+        return get_ticket_timeline(db, ticket_id, current_user=current_user)
     except Exception as e:
         _http_error(e)

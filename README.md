@@ -64,6 +64,46 @@ Endpoints de dashboard e relatorios sao protegidos para `technician` e `admin`. 
 Nao e necessaria migracao de schema para esta regra: `status` ja e texto e os
 campos de exclusao logica ja existem. A validacao de enum aceita `cancelled`.
 
+### Edicao e exclusao de comentarios
+
+- `PATCH /api/v1/tickets/{ticket_id}/comments/{comment_id}` recebe apenas
+  `{"content": "Texto atualizado", "version": 1}` e retorna o comentario atualizado.
+- `DELETE /api/v1/tickets/{ticket_id}/comments/{comment_id}?version=1`
+  retorna `204`, sem corpo. As duas operacoes exigem autenticacao e CSRF da sessao.
+- O autor pode editar/excluir os proprios comentarios, dentro do escopo atual
+  do chamado. Tecnico precisa continuar atribuido. Admin pode excluir alheios,
+  mas nunca editar alheios. Chamados fechados, cancelados ou arquivados/excluidos
+  sao somente leitura. O frontend confirma a exclusao antes do envio.
+- Conteudo obrigatorio, ate 250 caracteres, com a validacao de texto existente.
+  A API nao aceita autor, responsavel pela exclusao ou datas enviados pelo cliente.
+- `version` e inteiro positivo obrigatorio nas mutacoes; sucesso incrementa a
+  versao. Versao desatualizada, comentario removido ou conflito concorrente
+  retorna `409`, sem regravar. Edicao preserva `created_at` e preenche `edited_at`.
+- A timeline informa `version`, `edited_at`, `deleted_at`, `is_deleted`,
+  `can_edit` e `can_delete`. POST/PATCH tambem retornam versao e capacidades.
+  Removidos permanecem como tombstones com `content: null`, inclusive no arquivo,
+  e sem capacidades. O corpo tambem e substituido por tombstone no banco para
+  evitar reexposicao por backend antigo; backups existentes nao sao alterados.
+- Auditoria registra acao, IDs e versao, sem texto do comentario; edicao/exclusao
+  nao criam eventos `COMMENTED` nem removem eventos anteriores.
+- Migracao `k1l2m3n4o5p6_comment_mutations.py`: revisao `k1l2m3n4o5p6`,
+  anterior `j0k1l2m3n4o5`. Comentarios existentes recebem versao 1.
+  Testes: `.venv\Scripts\python.exe -m pytest tests/test_comment_mutations.py tests/test_comment_migration.py`.
+
+### Reenvio do codigo de confirmacao do cadastro
+
+O Perfil permite solicitar outro codigo por
+`POST /api/v1/auth/me/email-verification/request`, com sessao autenticada e
+CSRF. Validade: 15 minutos. Intervalo: 300 segundos; tentativas antecipadas
+recebem 429 com `Retry-After`, que o CORS expoe ao frontend. Um novo envio
+invalida os codigos anteriores, inclusive quando o primeiro ja expirou.
+Usuarios ja verificados nao recebem um novo codigo.
+
+Nenhum codigo ou hash e devolvido na resposta. Sem entrega por SMTP e sem
+logs locais explicitamente habilitados, a resposta indica `delivery: unavailable`
+e nao afirma que existe codigo nos logs. A hospedagem continua exigindo SMTP.
+Testes: `tests/test_email_verification_resend.py`.
+
 ## Principais recursos
 
 - API REST com FastAPI.

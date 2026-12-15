@@ -5,6 +5,36 @@ from app.db.models.ticket import Ticket
 
 
 QUEUE_STATUSES = ("open", "reopened")
+COMMENT_READ_ONLY_STATUSES = ("closed", "cancelled", "archived")
+
+
+def has_comment_ticket_access(*, user, ticket):
+    if user is None or ticket is None:
+        return False
+    if user.role == "admin":
+        return True
+    if user.role == "technician":
+        return ticket.technician_id == user.id
+    return user.role == "user" and ticket.user_id == user.id
+
+
+def is_comment_ticket_writable(ticket):
+    return (
+        ticket is not None
+        and ticket.deleted_at is None
+        and ticket.status not in COMMENT_READ_ONLY_STATUSES
+    )
+
+
+def comment_capabilities(*, user, ticket, comment):
+    if (
+        comment.deleted_at is not None
+        or not is_comment_ticket_writable(ticket)
+        or not has_comment_ticket_access(user=user, ticket=ticket)
+    ):
+        return {"can_edit": False, "can_delete": False}
+    own = comment.user_id == user.id
+    return {"can_edit": own, "can_delete": own or user.role == "admin"}
 
 
 def apply_ticket_visibility(query, user):

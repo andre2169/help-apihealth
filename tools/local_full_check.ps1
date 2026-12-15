@@ -42,6 +42,10 @@ try {
             Write-Host "[Extra] Interface e PWA com dados simulados (porta 5173 livre)"
             & npm run test:ui
             Assert-LastExitCode "testes de interface"
+            & npm run test:comments
+            Assert-LastExitCode "testes de comentarios"
+            & npm run test:verification
+            Assert-LastExitCode "testes de reenvio do codigo de email"
             & npm run test:pwa
             Assert-LastExitCode "testes de PWA"
         }

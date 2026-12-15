@@ -143,7 +143,7 @@ def get_deleted_ticket_timeline_service(
     *, db: Session, ticket_id: int, current_user: User
 ) -> list[dict]:
     _get_deleted_ticket_or_fail(db, ticket_id, current_user)
-    return get_ticket_timeline(db, ticket_id)
+    return get_ticket_timeline(db, ticket_id, current_user=current_user)
 
 
 def restore_deleted_ticket_service(

@@ -17,6 +17,14 @@ class TicketPermissionDenied(Exception):
 
 
 #erros de usuário
+class CommentNotFound(Exception):
+    """Comment does not belong to the requested ticket or does not exist."""
+
+
+class CommentConflict(Exception):
+    """Comment or ticket changed before the mutation could be applied."""
+
+
 class UserAlreadyExists(Exception):
     """Email já cadastrado"""
     pass

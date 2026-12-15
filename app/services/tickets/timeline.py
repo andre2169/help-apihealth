@@ -1,10 +1,12 @@
 from app.db.models.ticket_event import TicketEvent
 from app.db.models.comment import Comment
-from app.schemas.timeline import TimelineItem
-from sqlalchemy.orm import Session
+from app.db.models.ticket import Ticket
+from sqlalchemy import case
 from app.db.models.user import User
+from app.services.tickets.access import comment_capabilities
 
-def get_ticket_timeline(db, ticket_id: int):
+def get_ticket_timeline(db, ticket_id: int, current_user=None):
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).populate_existing().first()
     events = (
         db.query(
             TicketEvent.id,
@@ -29,8 +31,11 @@ def get_ticket_timeline(db, ticket_id: int):
     comments = (
         db.query(
             Comment.id,
-            Comment.content,
+            case((Comment.deleted_at.is_(None), Comment.content), else_=None).label("content"),
             Comment.created_at,
+            Comment.version,
+            Comment.edited_at,
+            Comment.deleted_at,
             User.id.label("user_id"),
             User.name.label("user_name"),
             User.role.label("user_role"),
@@ -66,6 +71,11 @@ def get_ticket_timeline(db, ticket_id: int):
             "id": comment.id,  
             "content": comment.content,
             "created_at": comment.created_at,
+            "version": comment.version,
+            "edited_at": comment.edited_at,
+            "deleted_at": comment.deleted_at,
+            "is_deleted": comment.deleted_at is not None,
+            **comment_capabilities(user=current_user, ticket=ticket, comment=comment),
             "author": {
                 "id": comment.user_id,
                 "name": comment.user_name,
